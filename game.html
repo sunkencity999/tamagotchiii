@@ -139,8 +139,16 @@
         </div>
     </div>
 
-    <!-- Journal Button -->
-    <div class="journal-btn" id="journalBtn"></div>
+    <!-- Journal Peek (always-open mini log, click to expand) -->
+    <div class="journal-peek" id="journalPeek" title="Click to open the full journal">
+        <div class="peek-header">
+            <span>◆ PET LOG</span>
+            <span class="peek-expand">EXPAND +</span>
+        </div>
+        <div class="peek-entries" id="journalPeekEntries">
+            <div class="peek-entry peek-empty">...</div>
+        </div>
+    </div>
 
     <!-- Journal Modal -->
     <div class="journal-modal" id="journalModal">

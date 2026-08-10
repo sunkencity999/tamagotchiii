@@ -123,7 +123,8 @@ class TamagotchiGame {
             shopCoins: document.getElementById('shopCoins'),
             closeShopBtn: document.getElementById('closeShopBtn'),
 
-            journalBtn: document.getElementById('journalBtn'),
+            journalPeek: document.getElementById('journalPeek'),
+            journalPeekEntries: document.getElementById('journalPeekEntries'),
             journalModal: document.getElementById('journalModal'),
             journalContent: document.getElementById('journalContent'),
             tabLog: document.getElementById('tabLog'),
@@ -208,7 +209,7 @@ class TamagotchiGame {
             if (btn) this.buyItem(btn.dataset.item);
         });
 
-        this.dom.journalBtn.addEventListener('click', () => this.toggleJournal());
+        this.dom.journalPeek.addEventListener('click', () => this.toggleJournal());
         this.dom.closeJournal.addEventListener('click', () => this.toggleJournal());
         this.dom.tabLog.addEventListener('click', () => this.renderJournal('log'));
         this.dom.tabGuide.addEventListener('click', () => this.renderJournal('guide'));
@@ -277,6 +278,7 @@ class TamagotchiGame {
     startGame() {
         this.isRunning = true;
         this.startLoops();
+        this.renderJournalPeek();
         this.showMessage('READY?');
     }
 
@@ -1047,7 +1049,29 @@ class TamagotchiGame {
         if (!this.pet.journalLogs) this.pet.journalLogs = [];
         this.pet.journalLogs.unshift({ time: Date.now(), day: this.pet.day, msg: message });
         if (this.pet.journalLogs.length > 50) this.pet.journalLogs.pop();
+        this.renderJournalPeek();
         this.saveGame(false);
+    }
+
+    // Always-visible mini log in the corner
+    renderJournalPeek() {
+        if (!this.dom.journalPeekEntries) return;
+        const logs = (this.pet && this.pet.journalLogs) ? this.pet.journalLogs.slice(0, 4) : [];
+        if (logs.length === 0) {
+            this.dom.journalPeekEntries.innerHTML = '<div class="peek-entry peek-empty">Nothing yet...</div>';
+            return;
+        }
+        this.dom.journalPeekEntries.innerHTML = '';
+        for (const entry of logs) {
+            const div = document.createElement('div');
+            div.className = 'peek-entry';
+            const time = document.createElement('span');
+            time.className = 'peek-time';
+            time.textContent = new Date(entry.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            div.appendChild(time);
+            div.appendChild(document.createTextNode(entry.msg));
+            this.dom.journalPeekEntries.appendChild(div);
+        }
     }
 
     renderJournal(tab) {

@@ -314,10 +314,13 @@ body {
         max-width: 340px;
     }
     
-    .journal-btn {
-        /* Keep journal relative to device shell or move it? 
-           It's absolute inside .device-shell, so it scales with it. 
-           This is fine. */
+    .journal-peek {
+        position: relative;
+        bottom: auto;
+        left: auto;
+        width: 90%;
+        max-width: 340px;
+        margin: 0 auto 30px auto;
     }
 
     .journal-modal {
@@ -327,51 +330,81 @@ body {
 }
 
 
-/* Journal Styles */
-.journal-btn {
-    position: absolute;
+/* Journal Peek — always-open mini log in the corner */
+.journal-peek {
+    position: fixed;
     bottom: 20px;
     left: 20px;
-    width: 100px; /* ~2x larger */
-    height: 120px; /* ~2x larger */
-    background: #8b4513; /* SaddleBrown */
-    border: 2px solid #5c3a1a;
-    border-radius: 4px 8px 8px 4px; /* Rounded right corners (pages side) */
+    width: 280px;
+    background: #fdf6e3; /* Paper */
+    border: 4px solid #8b5a2b;
+    border-radius: 8px;
+    font-family: "Courier New", monospace;
     cursor: pointer;
-    box-shadow: 
-        inset 5px 0 0 rgba(0,0,0,0.2), /* Spine effect */
-        3px 3px 5px rgba(0,0,0,0.3);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transition: transform 0.1s;
+    box-shadow: 4px 4px 12px rgba(0,0,0,0.3);
+    transition: transform 0.1s, box-shadow 0.1s;
     z-index: 50;
+    overflow: hidden;
 }
 
-.journal-btn:hover {
-    transform: scale(1.05) rotate(-2deg);
+.journal-peek:hover {
+    transform: scale(1.02);
+    box-shadow: 6px 6px 16px rgba(0,0,0,0.35);
 }
 
-.journal-btn::before {
-    /* Book label/Title patch */
-    content: "";
-    position: absolute;
-    top: 20px;
-    width: 60px;
-    height: 30px;
-    background: #d2b48c;
-    border: 1px solid #5c3a1a;
+.peek-header {
+    background: #8b5a2b;
+    color: #fdf6e3;
+    font-family: "Press Start 2P", cursive;
+    font-size: 8px;
+    padding: 7px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
-.journal-btn::after {
-    content: "JRNL";
+.peek-expand { opacity: 0.7; }
+.journal-peek:hover .peek-expand { opacity: 1; }
+
+.peek-entries {
+    padding: 8px 12px;
+    max-height: 150px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.45;
+    /* Ruled paper lines */
+    background-image: repeating-linear-gradient(transparent, transparent 22px, rgba(139, 90, 43, 0.12) 23px);
+}
+
+.peek-entry {
+    padding: 3px 0;
+    border-bottom: 1px dotted #d8c9a3;
     color: #333;
-    font-size: 14px;
-    font-weight: bold;
-    z-index: 2;
-    position: absolute;
-    top: 28px; /* Move text up onto the label patch */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
+.peek-entry:last-child { border-bottom: none; }
+
+.peek-entry:first-child {
+    animation: peekIn 0.45s ease;
+}
+
+@keyframes peekIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.peek-time {
+    color: #a09368;
+    font-size: 10px;
+    margin-right: 4px;
+}
+
+.peek-empty { color: #a09368; font-style: italic; }
+
+body.night .journal-peek { background: #d8d0ba; filter: brightness(0.8); }
 
 .journal-modal {
     position: fixed;
