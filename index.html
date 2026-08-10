@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAMAGOTCHI III — a virtual pet with a local AI brain</title>
+    <meta name="description" content="A retro virtual pet in your browser: LCD pixels, piezo beeps, branching evolution, a local-LLM personality via Ollama, and an MCP server so your AI assistant can babysit.">
+    <style>
+        @import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Press Start 2P", monospace;
+            background: #0d0d1a;
+            color: #e8e8e8;
+            overflow-x: hidden;
+            line-height: 1.7;
+        }
+
+        /* CRT scanlines + vignette over everything */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, transparent 1px, transparent 3px),
+                radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%);
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .wrap { max-width: 900px; margin: 0 auto; padding: 40px 20px; position: relative; }
+
+        /* --- Hero --- */
+        .hero { text-align: center; padding: 50px 0 30px; }
+
+        .hero h1 {
+            font-size: clamp(22px, 5vw, 44px);
+            color: #7CFC9A;
+            text-shadow: 0 0 12px rgba(124, 252, 154, 0.7), 4px 4px 0 #14532d;
+            letter-spacing: 2px;
+            animation: flicker 4s infinite;
+        }
+        .hero h1 span { color: #ff6b6b; text-shadow: 0 0 12px rgba(255,107,107,0.7), 4px 4px 0 #641e1e; }
+
+        @keyframes flicker {
+            0%, 92%, 96%, 100% { opacity: 1; }
+            94% { opacity: 0.75; }
+        }
+
+        .tagline { font-size: clamp(8px, 1.6vw, 12px); color: #9aa5b1; margin-top: 22px; }
+
+        .blink-line {
+            margin-top: 34px;
+            font-size: clamp(8px, 1.7vw, 12px);
+            color: #ffd700;
+            animation: blink 1.2s steps(1) infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* --- LCD sprite parade --- */
+        .lcd-frame {
+            width: min(400px, 88vw);
+            margin: 40px auto 8px;
+            background: #4a4a4a;
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: inset 2px 2px 6px rgba(0,0,0,0.7), 0 10px 40px rgba(124,252,154,0.12);
+        }
+        .lcd-inner {
+            background: #9ea784;
+            border: 2px solid #8b9372;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        canvas { image-rendering: pixelated; width: 100%; max-width: 320px; }
+        .form-label {
+            font-size: 9px;
+            color: #222;
+            padding: 6px 0 2px;
+            min-height: 20px;
+            text-transform: uppercase;
+        }
+        .parade-hint { text-align: center; font-size: 8px; color: #55606d; margin-bottom: 30px; }
+
+        /* --- Play button --- */
+        .play-row { text-align: center; margin: 34px 0 10px; }
+        .play-btn {
+            display: inline-block;
+            font-family: inherit;
+            font-size: clamp(12px, 2.4vw, 18px);
+            color: #0d0d1a;
+            background: #7CFC9A;
+            padding: 20px 38px;
+            text-decoration: none;
+            border: 4px solid #d9ffe4;
+            box-shadow: 0 8px 0 #2f9e5b, 0 0 30px rgba(124,252,154,0.45);
+            transition: transform 0.08s, box-shadow 0.08s;
+        }
+        .play-btn:hover { filter: brightness(1.1); }
+        .play-btn:active { transform: translateY(8px); box-shadow: 0 0 0 #2f9e5b; }
+        .play-sub { font-size: 8px; color: #55606d; margin-top: 18px; }
+
+        /* --- Sections --- */
+        h2 {
+            font-size: clamp(12px, 2.4vw, 18px);
+            color: #ffd700;
+            text-align: center;
+            margin: 70px 0 30px;
+            text-shadow: 3px 3px 0 #5c4a00;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+        }
+        .card {
+            background: #16162a;
+            border: 3px solid #2a2a4a;
+            padding: 20px 16px;
+            font-size: 9px;
+            color: #b8c2cc;
+        }
+        .card:hover { border-color: #7CFC9A; }
+        .card .icon { font-size: 26px; display: block; margin-bottom: 12px; }
+        .card b { color: #fff; display: block; margin-bottom: 10px; font-size: 10px; }
+
+        /* --- Evolution chart --- */
+        .evo {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            font-size: 9px;
+        }
+        .evo-card {
+            background: #16162a;
+            border: 3px solid #2a2a4a;
+            padding: 16px 12px;
+            text-align: center;
+            width: 150px;
+            color: #b8c2cc;
+        }
+        .evo-card .icon { font-size: 24px; display: block; margin-bottom: 10px; }
+        .evo-card b { color: #ff6b6b; display: block; margin-bottom: 8px; font-size: 9px; }
+        .evo-card.secret { border-color: #ffd700; color: #6b6b7b; }
+        .evo-card.secret b { color: #ffd700; }
+
+        /* --- Code block --- */
+        pre {
+            background: #050510;
+            border: 3px solid #2a2a4a;
+            border-left: 6px solid #7CFC9A;
+            padding: 18px;
+            font-family: "Courier New", monospace;
+            font-size: 13px;
+            color: #7CFC9A;
+            overflow-x: auto;
+            margin: 0 auto;
+            max-width: 640px;
+        }
+        pre .c { color: #55606d; }
+        .code-note { text-align: center; font-size: 8px; color: #55606d; margin-top: 14px; }
+
+        /* --- Footer --- */
+        footer {
+            text-align: center;
+            margin-top: 80px;
+            padding: 30px 0 20px;
+            border-top: 3px dashed #2a2a4a;
+            font-size: 8px;
+            color: #55606d;
+        }
+        footer a { color: #7CFC9A; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+        .heart { color: #ff6b6b; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="hero">
+            <h1>TAMAGOTCHI <span>III</span></h1>
+            <p class="tagline">A virtual pet with real feelings*&nbsp;&nbsp;(*locally generated)</p>
+
+            <div class="lcd-frame">
+                <div class="lcd-inner">
+                    <canvas id="parade" width="128" height="128"></canvas>
+                    <div class="form-label" id="formLabel">EGG</div>
+                </div>
+            </div>
+            <p class="parade-hint">^ actual in-game sprites. one of these is secret. oops.</p>
+
+            <div class="play-row">
+                <a class="play-btn" href="game.html">▶ PRESS START</a>
+                <p class="play-sub">runs entirely in your browser · saves locally · free forever</p>
+            </div>
+
+            <p class="blink-line">INSERT CARE TO CONTINUE</p>
+        </div>
+
+        <h2>— WHAT'S INSIDE —</h2>
+        <div class="features">
+            <div class="card"><span class="icon">🧠</span><b>A LOCAL AI BRAIN</b>
+                Run Ollama and your pet thinks for itself — moody chatter, morning greetings, and guilt-trips written by a local LLM. No cloud. No Ollama? Charming canned lines.</div>
+            <div class="card"><span class="icon">🧬</span><b>YOU SHAPE WHO THEY BECOME</b>
+                Care quality is tracked from birth. Spoil them, starve them, or train them — five final forms, each with its own sprites and personality.</div>
+            <div class="card"><span class="icon">🕹️</span><b>PIXEL DODGE</b>
+                A real skill minigame on the LCD. Dodge blocks, earn coins, spend them at the PIXEL MART on feasts, toys, and room decor.</div>
+            <div class="card"><span class="icon">🌙</span><b>IT LIVES ON YOUR CLOCK</b>
+                Sleeps when you sleep, wants breakfast in the morning, gets lunchtime visitors, and watches shooting stars in the evening. Streaks reward showing up daily.</div>
+            <div class="card"><span class="icon">🔊</span><b>AUTHENTIC PIEZO BEEPS</b>
+                Square-wave chirps, munch blips, attention beeps, and evolution fanfares straight out of 1997. Mercifully mutable.</div>
+            <div class="card"><span class="icon">🤖</span><b>CLAUDE CAN BABYSIT</b>
+                A zero-dependency MCP server lets your AI assistant feed, clean, and check on your pet. It journals about it. "Beep boop friendship."</div>
+        </div>
+
+        <h2>— FIVE FINAL FORMS —</h2>
+        <div class="evo">
+            <div class="evo-card"><span class="icon">🏃</span><b>THE ATHLETE</b>balanced, joyful care. counts everything in reps.</div>
+            <div class="evo-card"><span class="icon">😈</span><b>THE GREMLIN</b>raised on minigames. definitely plotting something.</div>
+            <div class="evo-card"><span class="icon">🛋️</span><b>THE BLOB</b>well-fed and horizontal. at peace with everything.</div>
+            <div class="evo-card"><span class="icon">👁️</span><b>THE CRYPTID</b>survived neglect. trusts no smoke detector.</div>
+            <div class="evo-card secret"><span class="icon">✨</span><b>???</b>perfect care. seven-day streak. good luck.</div>
+        </div>
+
+        <h2>— LET YOUR AI BABYSIT —</h2>
+        <pre><span class="c"># full experience: local hosting + Ollama brain + remote care</span>
+git clone https://github.com/sunkencity999/tamagotchiii
+cd tamagotchiii && node server.js
+
+<span class="c"># let Claude Code feed your pet</span>
+claude mcp add tamagotchi -- node $(pwd)/mcp-server.mjs</pre>
+        <p class="code-note">zero npm installs. zero dependencies. vanilla everything.</p>
+
+        <footer>
+            <p>built with <span class="heart">♥</span> and no dependencies ·
+            <a href="https://github.com/sunkencity999/tamagotchiii">github</a> ·
+            <a href="game.html">play</a></p>
+            <p style="margin-top:12px;">your pet is waiting. it has already pooped.</p>
+        </footer>
+    </div>
+
+    <script src="sprites.js"></script>
+    <script src="sprites-extra.js"></script>
+    <script>
+        // Sprite parade: render the real game sprites on the demo LCD
+        Object.assign(SPRITES, SPRITES_EXTRA);
+
+        const PARADE = [
+            { label: 'EGG', frames: ['egg'] },
+            { label: 'BABY', frames: ['baby_1', 'baby_2'] },
+            { label: 'CHILD', frames: ['child_1', 'child_2'] },
+            { label: 'ADULT', frames: ['adult_1', 'adult_2'] },
+            { label: 'THE ATHLETE', frames: ['adult_athlete_1', 'adult_athlete_2'] },
+            { label: 'THE GREMLIN', frames: ['adult_gremlin_1', 'adult_gremlin_2'] },
+            { label: 'THE BLOB', frames: ['adult_blob_1', 'adult_blob_2'] },
+            { label: 'THE CRYPTID', frames: ['adult_cryptid_1', 'adult_cryptid_2'] },
+            { label: '??? (SECRET)', frames: ['adult_lumen_1', 'adult_lumen_2'] }
+        ];
+
+        const ctx = document.getElementById('parade').getContext('2d');
+        const label = document.getElementById('formLabel');
+        const PX = 8; // 16x16 sprite on a 128px canvas
+        let who = 0, frame = 0;
+
+        function drawParade() {
+            const entry = PARADE[who];
+            const sprite = SPRITES[entry.frames[frame % entry.frames.length]];
+            ctx.fillStyle = '#9ea784';
+            ctx.fillRect(0, 0, 128, 128);
+            // faint pixel grid
+            ctx.fillStyle = 'rgba(0,0,0,0.04)';
+            for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++)
+                ctx.fillRect(x * PX, y * PX, PX - 1, PX - 1);
+            // sprite
+            ctx.fillStyle = '#222';
+            for (let y = 0; y < sprite.length; y++)
+                for (let x = 0; x < sprite[y].length; x++)
+                    if (sprite[y][x]) ctx.fillRect(x * PX, y * PX, PX - 1, PX - 1);
+            label.textContent = entry.label;
+            frame++;
+        }
+
+        drawParade();
+        setInterval(drawParade, 450);
+        setInterval(() => { who = (who + 1) % PARADE.length; frame = 0; }, 2700);
+    </script>
+</body>
+</html>

@@ -1,0 +1,627 @@
+/* Tamagotchi III - Retro LCD Theme */
+
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+}
+
+body {
+    font-family: "Press Start 2P", cursive;
+    background-color: #f0f0f0;
+    background-image: 
+        radial-gradient(#e0e0e0 15%, transparent 16%),
+        radial-gradient(#e0e0e0 15%, transparent 16%);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+/* Device Shell */
+.device-shell {
+    background: #ff6b6b; /* Classic Red */
+    width: 340px;
+    height: 420px;
+    border-radius: 50% 50% 45% 45% / 45% 45% 40% 40%;
+    position: relative;
+    box-shadow: 
+        inset -10px -10px 20px rgba(0,0,0,0.2),
+        inset 10px 10px 20px rgba(255,255,255,0.4),
+        10px 20px 30px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 50px;
+    transition: transform 0.1s;
+}
+
+.device-shell::before {
+    content: "";
+    position: absolute;
+    top: 30px;
+    right: 40px;
+    width: 80px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transform: rotate(-15deg);
+}
+
+/* Screen Area */
+.screen-bezel {
+    background: #4a4a4a;
+    width: 220px;
+    height: 160px;
+    border-radius: 20px;
+    padding: 15px;
+    box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 30px;
+    position: relative;
+}
+
+.screen-lcd {
+    background-color: #9ea784; /* LCD Green */
+    width: 100%;
+    height: 100%;
+    border: 2px solid #8b9372;
+    box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    image-rendering: pixelated;
+}
+
+/* Pixel Grid for Pet */
+.pixel-grid {
+    display: grid;
+    grid-template-columns: repeat(32, 1fr);
+    grid-template-rows: repeat(16, 1fr);
+    width: 100%;
+    height: 100%;
+    padding: 5px;
+    gap: 1px;
+}
+
+.pixel {
+    width: 100%;
+    height: 100%;
+    background-color: transparent;
+    border-radius: 0px;
+    opacity: 0.05; /* Faint grid */
+    border: 0.5px solid rgba(0,0,0,0.05);
+}
+
+.pixel.on {
+    background-color: #222;
+    opacity: 1;
+    border: none;
+    box-shadow: 1px 1px 0 rgba(0,0,0,0.1);
+}
+
+/* UI Overlays on LCD */
+.lcd-overlay {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    right: 2px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.lcd-icon {
+    font-size: 8px;
+    color: #222;
+    opacity: 0.1;
+    padding: 2px;
+}
+.lcd-icon.active {
+    opacity: 1;
+    background-color: rgba(0,0,0,0.1);
+}
+
+.message-overlay {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 8px;
+    color: #222;
+    text-transform: uppercase;
+    white-space: nowrap;
+    height: 12px;
+    overflow: hidden;
+}
+
+/* Buttons Area */
+.controls-container {
+    width: 80%;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 20px;
+    margin-bottom: 20px;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+
+.control-btn {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    border: none;
+    background: #ffd700;
+    box-shadow: 
+        0 4px 0 #ccac00,
+        0 5px 5px rgba(0,0,0,0.3);
+    cursor: pointer;
+    font-family: "Press Start 2P", cursive;
+    font-size: 10px;
+    color: #333;
+    transition: all 0.1s;
+    margin-bottom: 5px;
+}
+
+.control-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 #ccac00;
+}
+
+.control-label {
+    font-size: 8px;
+    color: #333;
+    font-weight: bold;
+}
+
+/* Stats (Top overlay outside shell for debugging/easier view) */
+.stats-panel {
+    position: absolute;
+    left: 20px;
+    top: 20px;
+    background: rgba(255,255,255,0.9);
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    font-size: 10px;
+    width: 180px;
+}
+.stats-panel h3 { margin-bottom: 10px; font-size: 12px; }
+
+.stat-row {
+    margin-bottom: 8px;
+}
+.stat-label { display: flex; justify-content: space-between; margin-bottom: 2px; }
+.stat-bar-bg { background: #ddd; height: 6px; border-radius: 3px; overflow: hidden; }
+.stat-bar-fill { height: 100%; background: #4caf50; width: 0%; transition: width 0.3s; }
+
+/* Minigame Modal */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+.modal-content {
+    background: #f0f0f0;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    border: 4px solid #333;
+    width: 300px;
+    font-family: "Press Start 2P", cursive;
+}
+
+.modal-title { margin-bottom: 20px; font-size: 12px; line-height: 1.5; }
+
+.game-btn-container {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 20px;
+}
+
+.game-btn { 
+    padding: 15px; 
+    cursor: pointer; 
+    background: #ff6b6b; 
+    color: white; 
+    border: 4px solid #c92a2a; 
+    font-family: inherit;
+    font-size: 12px;
+}
+
+/* Responsive Design */
+
+/* Tablet */
+@media (max-width: 1024px) {
+    .device-shell { transform: scale(0.85); }
+    .badge-container {
+        right: 10px;
+        transform: translateY(-50%) scale(0.8);
+    }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    body { 
+        display: block; /* Switch to block for vertical scrolling */
+        padding: 20px 10px;
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+    }
+
+    /* 1. Badges at Top */
+    .badge-container {
+        position: relative;
+        right: auto;
+        top: auto;
+        transform: none;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+        margin: 0 auto 20px auto;
+        background: rgba(255, 255, 255, 0.5);
+    }
+
+    .badge {
+        width: 35px;
+        height: 35px;
+        font-size: 18px;
+    }
+
+    /* 2. Device in Middle */
+    .device-shell { 
+        transform: scale(0.8);
+        transform-origin: top center;
+        margin: 0 auto;
+        /* The device is 420px tall. Scaled 0.8 -> 336px. 
+           We need to reserve space or negative margin to pull bottom up */
+        margin-bottom: -60px; 
+    }
+
+    /* 3. Stats at Bottom */
+    .stats-panel { 
+        position: relative; 
+        left: auto;
+        top: auto;
+        margin: 20px auto 40px auto; /* Extra bottom margin for scroll */
+        width: 90%;
+        max-width: 340px;
+    }
+    
+    .journal-btn {
+        /* Keep journal relative to device shell or move it? 
+           It's absolute inside .device-shell, so it scales with it. 
+           This is fine. */
+    }
+
+    .journal-modal {
+        width: 95%;
+        height: 80vh;
+    }
+}
+
+
+/* Journal Styles */
+.journal-btn {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    width: 100px; /* ~2x larger */
+    height: 120px; /* ~2x larger */
+    background: #8b4513; /* SaddleBrown */
+    border: 2px solid #5c3a1a;
+    border-radius: 4px 8px 8px 4px; /* Rounded right corners (pages side) */
+    cursor: pointer;
+    box-shadow: 
+        inset 5px 0 0 rgba(0,0,0,0.2), /* Spine effect */
+        3px 3px 5px rgba(0,0,0,0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: transform 0.1s;
+    z-index: 50;
+}
+
+.journal-btn:hover {
+    transform: scale(1.05) rotate(-2deg);
+}
+
+.journal-btn::before {
+    /* Book label/Title patch */
+    content: "";
+    position: absolute;
+    top: 20px;
+    width: 60px;
+    height: 30px;
+    background: #d2b48c;
+    border: 1px solid #5c3a1a;
+}
+
+.journal-btn::after {
+    content: "JRNL";
+    color: #333;
+    font-size: 14px;
+    font-weight: bold;
+    z-index: 2;
+    position: absolute;
+    top: 28px; /* Move text up onto the label patch */
+}
+
+.journal-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 500px;
+    height: 80vh;
+    background: #fdf6e3; /* Paper color */
+    border: 8px solid #8b5a2b;
+    border-radius: 10px;
+    padding: 20px;
+    display: none;
+    flex-direction: column;
+    z-index: 200;
+    box-shadow: 0 0 50px rgba(0,0,0,0.5);
+    font-family: "Courier New", monospace; /* Typewriter look */
+}
+
+.journal-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    border-bottom: 2px dashed #8b5a2b;
+    padding-bottom: 10px;
+}
+
+.journal-tabs {
+    display: flex;
+    gap: 10px;
+}
+
+.journal-tab {
+    padding: 5px 10px;
+    cursor: pointer;
+    border: 1px solid #8b5a2b;
+    background: transparent;
+    font-weight: bold;
+}
+
+.journal-tab.active {
+    background: #8b5a2b;
+    color: #fdf6e3;
+}
+
+.journal-close {
+    cursor: pointer;
+    font-weight: bold;
+    color: #c00;
+}
+
+.journal-content {
+    flex: 1;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.log-entry {
+    margin-bottom: 10px;
+    border-bottom: 1px dotted #ccc;
+    padding-bottom: 5px;
+}
+
+.log-time {
+    color: #888;
+    font-size: 0.8em;
+}
+
+.log-msg {
+    color: #333;
+    display: block;
+}
+
+/* Badges */
+.badge-container {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.8);
+    padding: 10px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+.badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ccc;
+    border: 3px solid #999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+    cursor: help;
+    transition: transform 0.2s;
+    position: relative;
+    opacity: 0.3; /* Locked state */
+}
+
+.badge.unlocked {
+    opacity: 1;
+    box-shadow: 0 0 5px currentColor;
+}
+
+.badge:hover {
+    transform: scale(1.2);
+}
+
+.badge::after {
+    /* Tooltip */
+    content: attr(data-title);
+    position: absolute;
+    right: 50px;
+    background: #333;
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 10px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 100;
+}
+
+.badge:hover::after {
+    opacity: 1;
+}
+
+/* Badge Colors */
+.badge.baby { background: #ffb6c1; border-color: #ff69b4; color: #ff69b4; }
+.badge.child { background: #add8e6; border-color: #4682b4; color: #4682b4; }
+.badge.adult { background: #90ee90; border-color: #32cd32; color: #32cd32; }
+.badge.week { background: #ffd700; border-color: #daa520; color: #daa520; }
+.badge.month { background: #dda0dd; border-color: #800080; color: #800080; }
+.badge.month6 { background: #ff4500; border-color: #8b0000; color: #8b0000; }
+.badge.year { background: #c0c0c0; border-color: #a9a9a9; color: #fff; background-image: linear-gradient(45deg, #eee 25%, #ccc 25%, #ccc 50%, #eee 50%, #eee 75%, #ccc 75%, #ccc 100%); background-size: 10px 10px; }
+.badge.streak7 { background: #ffa94d; border-color: #e8590c; color: #e8590c; }
+.badge.streak30 { background: #ff6b6b; border-color: #c92a2a; color: #c92a2a; }
+
+/* Extra controls row */
+.extra-controls {
+    width: 75%;
+    margin-top: -10px;
+}
+.control-btn.small-btn {
+    width: 35px;
+    height: 35px;
+}
+
+/* Name input */
+.name-input {
+    font-family: "Press Start 2P", cursive;
+    font-size: 12px;
+    padding: 12px;
+    width: 90%;
+    border: 4px solid #333;
+    background: #fff;
+    text-align: center;
+    text-transform: uppercase;
+}
+.name-input:focus {
+    outline: none;
+    border-color: #ff6b6b;
+}
+
+/* Shop */
+.shop-modal-content {
+    width: 340px;
+    max-height: 85vh;
+    overflow-y: auto;
+}
+.shop-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 2px solid #ccc;
+    background: #fff;
+    margin-bottom: 8px;
+    text-align: left;
+}
+.shop-item-icon { font-size: 22px; }
+.shop-item-info { flex: 1; }
+.shop-item-name { font-size: 10px; margin-bottom: 4px; }
+.shop-item-desc { font-size: 8px; color: #777; line-height: 1.4; }
+.shop-buy-btn {
+    font-family: "Press Start 2P", cursive;
+    font-size: 9px;
+    padding: 8px;
+    background: #51cf66;
+    border: 2px solid #2b8a3e;
+    color: #fff;
+    cursor: pointer;
+    min-width: 55px;
+}
+.shop-buy-btn:disabled {
+    background: #adb5bd;
+    border-color: #868e96;
+    cursor: not-allowed;
+}
+
+/* Memorial */
+.memorial-entry {
+    border-bottom: 1px dotted #8b5a2b;
+    padding: 10px 0;
+}
+.memorial-name { font-weight: bold; font-size: 15px; }
+.memorial-detail { font-size: 12px; color: #555; margin-top: 3px; }
+.memorial-date { font-size: 10px; color: #999; margin-top: 2px; }
+
+/* --- Night Mode --- */
+body, .screen-lcd, .pixel, .stats-panel, .device-shell {
+    transition: background-color 1.5s ease, filter 1.5s ease;
+}
+
+body.night {
+    background-color: #1a1a2e;
+    background-image:
+        radial-gradient(#16213e 15%, transparent 16%),
+        radial-gradient(#16213e 15%, transparent 16%);
+}
+
+body.night .device-shell {
+    filter: brightness(0.85);
+}
+
+body.night .screen-lcd {
+    background-color: #5c6650; /* Dimmed backlit LCD */
+    border-color: #4a5340;
+}
+
+body.night .pixel.on {
+    background-color: #0d0d0d;
+}
+
+body.night .stats-panel {
+    background: rgba(30, 30, 46, 0.9);
+    color: #ddd;
+}
+body.night .stats-panel .stat-label { color: #ddd; }
+
+body.night .badge-container {
+    background: rgba(30, 30, 46, 0.8);
+}
+
