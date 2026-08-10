@@ -104,8 +104,18 @@ class PetBrain {
 
         // Nothing usable. Figure out WHY so the pet can give real advice.
         this.available = false;
+        const isRemoteOrigin = location.protocol === 'https:' &&
+            !['localhost', '127.0.0.1'].includes(location.hostname);
+
         if (sawModels) {
             this.status = 'nomodels'; // reachable but no model produced output
+        } else if (isRemoteOrigin) {
+            // From a hosted https page, browsers gate ALL localhost requests
+            // (Chrome's Local Network Access permission) before CORS is even
+            // considered — we can't probe past it, so we can't tell blocked
+            // from offline. Give combined instructions.
+            this.status = 'hosted';
+            console.log(`[brain] hosted page can't reach local Ollama — browser local-network permission + OLLAMA_ORIGINS needed`);
         } else if (await this._serverUpNoCors()) {
             this.status = 'blocked';  // Ollama is up but rejecting this origin (CORS)
             console.log(`[brain] Ollama is running but blocks origin ${location.origin} — set OLLAMA_ORIGINS`);
@@ -120,6 +130,12 @@ class PetBrain {
     hint() {
         const origin = location.origin;
         switch (this.status) {
+            case 'hosted':
+                return `To give me a brain on the hosted version, two things must allow it:\n\n` +
+                    `1) YOUR BROWSER — if it asks to let this site access your local network (icon near the address bar), click Allow. Chrome: Site settings → Local network access.\n\n` +
+                    `2) OLLAMA — allow this site's origin, then restart it:\nOLLAMA_ORIGINS="${origin}" ollama serve\n(macOS app: launchctl setenv OLLAMA_ORIGINS "${origin}", then quit & reopen Ollama)\n\n` +
+                    `GUARANTEED PATH — run me locally, zero setup fights:\ngit clone https://github.com/sunkencity999/tamagotchiii\ncd tamagotchiii && node server.js  →  localhost:3111\n\n` +
+                    `I re-check every couple of minutes — no reload needed.`;
             case 'blocked':
                 return `Ollama is running but only accepts requests from its default origins. Allow this site, then restart Ollama:\n\n` +
                     `OLLAMA_ORIGINS="${origin}" ollama serve\n\n` +

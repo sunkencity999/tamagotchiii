@@ -14,13 +14,16 @@ node server.js          # → http://localhost:3111
 ```
 Open that URL. If [Ollama](https://ollama.ai) is running, your pet gains a mind of its own.
 
-**Hosted version + local Ollama:** browsers can reach your local Ollama from the hosted page, but Ollama only accepts requests from origins it trusts. Allow the site once and the pet's brain works on the hosted version too:
+**Hosted version + local Ollama:** two gates sit between a hosted https page and your local Ollama, both by design:
+
+1. **Your browser** — Chrome's *Local Network Access* policy requires you to allow the site to reach local devices (watch for the prompt / address-bar icon; or Site settings → Local network access).
+2. **Ollama** — it only accepts browser requests from origins it trusts:
 ```bash
 OLLAMA_ORIGINS="https://sunkencity999.github.io" ollama serve
 # macOS menu-bar app instead:
 launchctl setenv OLLAMA_ORIGINS "https://sunkencity999.github.io"   # then quit & reopen Ollama
 ```
-The game detects this case automatically — if Ollama is running but blocking the site, the TALK window shows these exact instructions, and it re-checks every couple of minutes so no reload is needed.
+The TALK window detects the failure mode and shows these exact steps; it re-checks every couple of minutes, so no reload is needed. **Running locally (`node server.js`) avoids both gates entirely** — that's the guaranteed path.
 
 ## Features
 

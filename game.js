@@ -1296,6 +1296,9 @@ class TamagotchiGame {
             } else if (petBrain.status === 'blocked') {
                 reply = '*muffled beeping through a locked door* (Ollama is running but won\'t talk to this site!)';
                 hint = petBrain.hint();
+            } else if (petBrain.status === 'hosted') {
+                reply = '*beeping from behind two locked doors* (your browser and Ollama both need to allow this site!)';
+                hint = petBrain.hint();
             } else if (petBrain.status === 'nomodels') {
                 reply = '*beeping in a language with no words yet*';
                 hint = petBrain.hint();
