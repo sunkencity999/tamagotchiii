@@ -14,6 +14,14 @@ node server.js          # → http://localhost:3111
 ```
 Open that URL. If [Ollama](https://ollama.ai) is running, your pet gains a mind of its own.
 
+**Hosted version + local Ollama:** browsers can reach your local Ollama from the hosted page, but Ollama only accepts requests from origins it trusts. Allow the site once and the pet's brain works on the hosted version too:
+```bash
+OLLAMA_ORIGINS="https://sunkencity999.github.io" ollama serve
+# macOS menu-bar app instead:
+launchctl setenv OLLAMA_ORIGINS "https://sunkencity999.github.io"   # then quit & reopen Ollama
+```
+The game detects this case automatically — if Ollama is running but blocking the site, the TALK window shows these exact instructions, and it re-checks every couple of minutes so no reload is needed.
+
 ## Features
 
 ### 🧠 A pet with a real personality

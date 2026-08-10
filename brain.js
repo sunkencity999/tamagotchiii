@@ -5,10 +5,13 @@
 class PetBrain {
     constructor() {
         this.available = null;       // null = unknown, true/false after probe
+        this.status = 'unknown';     // 'ok' | 'blocked' (Ollama up, CORS closed) | 'offline' | 'nomodels'
         this.endpoint = null;        // resolved Ollama base URL / proxy
         this.model = null;
         this.busy = false;
         this.probing = null;         // in-flight probe promise
+        this.lastProbeAt = 0;
+        this.reprobeMs = 120000;     // re-check a failed probe every 2 min
         this.lastCallAt = 0;
         this.minIntervalMs = 20000;  // ambient chatter shouldn't spam the GPU
         // Substring-matched in order — small/fast models make a snappier pet
@@ -30,25 +33,45 @@ class PetBrain {
 
     // Find a working Ollama endpoint AND a model that actually responds.
     // Custom/broken models can return empty strings — validate before trusting.
-    async probe() {
-        if (this.available !== null) return this.available;
+    // A failed probe is retried automatically after reprobeMs (or force=true),
+    // so starting/fixing Ollama works without a page reload.
+    async probe(force = false) {
+        if (this.available === true) return true;
         if (this.probing) return this.probing;
+        if (this.available === false && !force && (Date.now() - this.lastProbeAt) < this.reprobeMs) {
+            return false;
+        }
         this.probing = this._probe();
         const result = await this.probing;
         this.probing = null;
         return result;
     }
 
+    // Is *something* listening on the default Ollama port? A no-cors request
+    // resolves (opaque) if a server is up — even one that blocks our origin —
+    // and rejects if the connection is refused. That's how we tell
+    // "Ollama running but CORS-blocked" apart from "Ollama not running".
+    async _serverUpNoCors() {
+        try {
+            await fetch('http://localhost:11434/', { mode: 'no-cors', signal: AbortSignal.timeout(2500) });
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
     async _probe() {
+        this.lastProbeAt = Date.now();
         const candidates = [];
         if (location.protocol.startsWith('http')) {
             candidates.push('/api/ollama');           // server.js proxy
-            candidates.push('http://localhost:11434'); // direct (Ollama allows localhost origins)
+            candidates.push('http://localhost:11434'); // direct (needs our origin in OLLAMA_ORIGINS)
         } else {
             // file:// — direct call will likely be blocked by CORS, but try anyway
             candidates.push('http://localhost:11434');
         }
 
+        let sawModels = false;
         for (const base of candidates) {
             let models;
             try {
@@ -56,11 +79,12 @@ class PetBrain {
                 if (!res.ok) continue;
                 const data = await res.json();
                 models = (data.models || []).map(m => m.name);
-                if (models.length === 0) continue;
+                if (models.length === 0) { sawModels = false; this.status = 'nomodels'; continue; }
+                sawModels = true;
             } catch (e) { continue; }
 
             // Validate ranked candidates with a tiny test generation
-            for (const model of this.rankModels(models).slice(0, 5)) {
+            for (const model of this.rankModels(models).slice(0, 8)) {
                 try {
                     const reply = await this._chat(base, model, [
                         { role: 'user', content: 'Say the word: beep' }
@@ -69,6 +93,7 @@ class PetBrain {
                         this.endpoint = base;
                         this.model = model;
                         this.available = true;
+                        this.status = 'ok';
                         console.log(`[brain] Ollama online via ${base}, model: ${model}`);
                         return true;
                     }
@@ -77,9 +102,36 @@ class PetBrain {
             }
         }
 
+        // Nothing usable. Figure out WHY so the pet can give real advice.
         this.available = false;
-        console.log('[brain] Ollama not reachable — using canned personality');
+        if (sawModels) {
+            this.status = 'nomodels'; // reachable but no model produced output
+        } else if (await this._serverUpNoCors()) {
+            this.status = 'blocked';  // Ollama is up but rejecting this origin (CORS)
+            console.log(`[brain] Ollama is running but blocks origin ${location.origin} — set OLLAMA_ORIGINS`);
+        } else {
+            this.status = 'offline';
+            console.log('[brain] Ollama not reachable — using canned personality');
+        }
         return false;
+    }
+
+    // Human-readable fix-it instructions for the current failure mode
+    hint() {
+        const origin = location.origin;
+        switch (this.status) {
+            case 'blocked':
+                return `Ollama is running but only accepts requests from its default origins. Allow this site, then restart Ollama:\n\n` +
+                    `OLLAMA_ORIGINS="${origin}" ollama serve\n\n` +
+                    `macOS menu-bar app instead:\nlaunchctl setenv OLLAMA_ORIGINS "${origin}"\n(then quit & reopen Ollama)\n\n` +
+                    `I re-check every couple of minutes — no reload needed.`;
+            case 'nomodels':
+                return 'Ollama is reachable but no model gave me a voice. Try: ollama pull llama3.2';
+            case 'offline':
+                return 'Ollama isn\'t running. Install it from ollama.ai and start it — I re-check automatically.';
+            default:
+                return null;
+        }
     }
 
     // Raw chat call. Returns cleaned single-line string or null.

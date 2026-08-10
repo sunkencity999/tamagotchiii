@@ -1243,6 +1243,7 @@ class TamagotchiGame {
         this.renderChat();
         this.dom.talkModal.style.display = 'flex';
         this.dom.chatInput.focus();
+        petBrain.probe(true); // fresh check in the background — Ollama may have just started
     }
 
     renderChat() {
@@ -1288,10 +1289,20 @@ class TamagotchiGame {
         } catch (e) { /* fall through */ }
         this.chatPending = false;
 
+        let hint = null;
         if (!reply) {
-            reply = this.pet.isSleeping
-                ? 'zzz... zzz...'
-                : '*confused happy beeping* (start Ollama + node server.js and I can really talk!)';
+            if (this.pet.isSleeping) {
+                reply = 'zzz... zzz...';
+            } else if (petBrain.status === 'blocked') {
+                reply = '*muffled beeping through a locked door* (Ollama is running but won\'t talk to this site!)';
+                hint = petBrain.hint();
+            } else if (petBrain.status === 'nomodels') {
+                reply = '*beeping in a language with no words yet*';
+                hint = petBrain.hint();
+            } else {
+                reply = '*confused happy beeping* (start Ollama and I can really talk!)';
+                hint = petBrain.hint();
+            }
         }
 
         this.pet.chatLog.push({ who: 'pet', text: reply });
@@ -1304,6 +1315,16 @@ class TamagotchiGame {
         }
         this.recordCareAction();
         this.renderChat();
+
+        // Actionable setup help, shown once per failure as a system note (not saved)
+        if (hint) {
+            const note = document.createElement('div');
+            note.className = 'chat-msg system';
+            note.textContent = hint;
+            this.dom.chatLog.appendChild(note);
+            this.dom.chatLog.scrollTop = this.dom.chatLog.scrollHeight;
+        }
+
         this.updateStatsDisplay();
         this.saveGame(false);
     }
