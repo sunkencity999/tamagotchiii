@@ -32,8 +32,17 @@ Egg → Baby → Child → Adult, but the **adult form depends on your parenting
 
 Each form has its own sprites, personality, and flavor text.
 
-### 🕹️ PIXEL DODGE minigame
-Skill-based dodge game played right on the LCD. **A** = left, **C** = right, **B** = quit. Score converts to coins.
+### 💬 Talk to your pet
+A TALK button opens a real two-way chat, answered in character by the local LLM with your pet's mood, age, and history in context. Fully offline-capable, fully private.
+
+### ⛺ Adventures
+Send your pet trekking for 30–90 minutes (**V**). The LCD shows wandering footprints; it returns with coins, occasionally a souvenir, and an AI-written story about what happened out there.
+
+### 🤒 Sickness, weight & care mistakes
+Low health, filth, or an overfed pet can get sick — buy MEDICINE fast or it goes on the permanent record. Every ignored attention beep becomes a **care mistake**, snacks add **weight**, games and treks burn it, and all of it steers which adult form you get.
+
+### 🕹️ Two LCD minigames
+**PIXEL DODGE** (A = left, C = right) and **SIMON BEEPS** (watch the corners flash, repeat with A/B/C/D). Scores convert to coins; playing counts as exercise.
 
 ### 🪙 Economy — PIXEL MART ($ button)
 Earn coins from minigames, daily logins, and breakfast feeds. Spend them on snacks, meals, feasts (digestion consequences included), and permanent room decorations (ball, plant, poster) with passive perks.
@@ -41,8 +50,14 @@ Earn coins from minigames, daily logins, and breakfast feeds. Spend them on snac
 ### 🌙 Real day/night cycle
 The pet self-sleeps at night (the whole page dims), wakes in the morning wanting breakfast (bonus coins for morning feeds), and daily events happen at real times — a lunchtime visitor, evening shooting stars.
 
-### 🔥 Care streaks & badges
-Consecutive days of care build a streak with badges at 7 and 30 days. Milestone badges for evolution stages and pet age up to 1 year.
+### 🔥 Streaks, dailies & share cards
+Consecutive days of care build a streak with badges at 7 and 30 days. Three daily deeds (breakfast 🍳, a game 🕹️, a chat 🤗) earn a bonus chest. A **SHARE CARD** button exports a retro PNG of your pet's stats for bragging.
+
+### 📲 Installable, offline, and it pings you
+PWA manifest + service worker: install it as a real app, play offline. Enable the 🔔 ALERT button and it sends browser notifications when your pet is hungry, sick, or back from an adventure.
+
+### 🧬 Generations
+Coins, streaks, and decor pass to the next egg — and so does heritage: a child finds its parent's evolutionary path a little easier. The journal tracks your full lineage. Seasonal touches (pumpkins, snow, birthdays with cake) follow the real calendar.
 
 ### 🔊 Authentic piezo sound
 Web Audio square-wave beeps: boot chirp, eat blips, attention beeps when needs are low, evolution fanfares, and a sad little funeral tune. Mute with the purple button (or `m`).
@@ -68,7 +83,10 @@ Requires `node server.js` running with the game open in a browser tab. Your pet 
 | **C** | Clean poop |
 | **D** | Toggle sleep |
 | **S** | Manual save |
-| **$** / `g` | Shop |
+| **$** / `g` | Shop (food, decor, medicine) |
+| **T** | Talk to your pet |
+| **V** | Send it on an adventure |
+| **🔔** | Toggle notifications |
 | `j` | Journal |
 | `m` | Mute |
 
@@ -87,5 +105,6 @@ No dependencies anywhere. Vanilla everything.
 | `brain.js` | Ollama personality engine (graceful fallback) |
 | `server.js` | Optional bridge: static hosting, Ollama CORS proxy, state/command API |
 | `mcp-server.mjs` | Zero-dep MCP server (stdio JSON-RPC) for AI caretaking |
+| `manifest.json` / `sw.js` | PWA install + offline support |
 
 State lives in `localStorage` (`tamagotchiRetroSave`, `tamagotchiGraveyard`) and syncs to `pet-state.json` when the bridge is running.

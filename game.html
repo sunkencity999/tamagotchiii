@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tamagotchi III - Retro Edition</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#ff6b6b">
 </head>
 <body>
     <!-- Stats Panel (Draggable/Floating) -->
@@ -39,6 +41,14 @@
         <div class="stat-row">
             <span class="stat-label">Coins: <span id="coinsValue">0</span> 🪙</span>
             <span class="stat-label">Streak: <span id="streakValue">—</span></span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Weight: <span id="weightValue">10</span></span>
+            <span class="stat-label"><span id="condValue">OK</span></span>
+        </div>
+        <hr style="margin: 10px 0; border: 0; border-top: 1px dashed #ccc;">
+        <div class="stat-row">
+            <span class="stat-label">TODAY: <span id="dailiesValue" title="Breakfast · Play · Chat or Clean">🍳✗ 🕹️✗ 🤗✗</span></span>
         </div>
     </div>
 
@@ -108,6 +118,21 @@
                 <span class="control-label">SOUND</span>
             </div>
         </div>
+        <!-- Third controls row -->
+        <div class="controls-container extra-controls third-row">
+            <div class="control-group">
+                <button class="control-btn small-btn" id="talkBtn" style="background: #74c0fc;">T</button>
+                <span class="control-label">TALK</span>
+            </div>
+            <div class="control-group">
+                <button class="control-btn small-btn" id="trekBtn" style="background: #b197fc;">V</button>
+                <span class="control-label">TREK</span>
+            </div>
+            <div class="control-group">
+                <button class="control-btn small-btn" id="notifyBtn" style="background: #ffc078; font-size: 12px;">🔕</button>
+                <span class="control-label">ALERT</span>
+            </div>
+        </div>
     </div>
 
     <!-- Name Your Pet Modal -->
@@ -127,6 +152,31 @@
             <p style="font-size: 10px; margin-bottom: 15px;">Balance: <span id="shopCoins">0</span> 🪙</p>
             <div id="shopContent"></div>
             <button class="game-btn" id="closeShopBtn" style="margin-top: 15px; background: #555; border-color: #333;">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- Game Select Modal -->
+    <div class="modal-overlay" id="gameSelectModal">
+        <div class="modal-content">
+            <h3 class="modal-title">PICK A GAME!</h3>
+            <div class="game-btn-container">
+                <button class="game-btn" id="pickDodgeBtn">PIXEL<br>DODGE</button>
+                <button class="game-btn" id="pickSimonBtn" style="background: #4682b4; border-color: #2a5279;">SIMON<br>BEEPS</button>
+            </div>
+            <button class="game-btn" id="closeGameSelectBtn" style="margin-top: 20px; background: #555; border-color: #333;">CANCEL</button>
+        </div>
+    </div>
+
+    <!-- Talk Modal -->
+    <div class="modal-overlay" id="talkModal">
+        <div class="modal-content talk-modal-content">
+            <h3 class="modal-title" id="talkTitle">TALK</h3>
+            <div class="chat-log" id="chatLog"></div>
+            <div class="chat-input-row">
+                <input type="text" id="chatInput" class="name-input chat-input" maxlength="140" autocomplete="off" placeholder="say something...">
+                <button class="game-btn chat-send" id="chatSendBtn">➤</button>
+            </div>
+            <button class="game-btn" id="closeTalkBtn" style="margin-top: 12px; background: #555; border-color: #333;">CLOSE</button>
         </div>
     </div>
 
@@ -170,5 +220,10 @@
     <script src="audio.js"></script>
     <script src="brain.js"></script>
     <script src="game.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
 </body>
 </html>

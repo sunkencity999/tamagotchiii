@@ -80,14 +80,20 @@ function describeStatus(state) {
     const s = p.stats;
     const staleness = Date.now() - (state.updatedAt || 0);
     const lines = [
-        `${p.name} — stage: ${p.stage}${p.variant ? ` (form: ${p.variant})` : ''}, day ${p.day}, ${p.isAlive ? 'alive' : 'DECEASED'}`,
+        `${p.name} — stage: ${p.stage}${p.variant ? ` (form: ${p.variant})` : ''}, generation ${p.generation || 1}, day ${p.day}, ${p.isAlive ? 'alive' : 'DECEASED'}`,
         `Health ${Math.round(s.health)} | Happiness ${Math.round(s.happiness)} | Hunger ${Math.round(s.hunger)} | Energy ${Math.round(s.energy)} | Cleanliness ${Math.round(s.cleanliness)}`,
-        `Sleeping: ${p.isSleeping ? 'yes' : 'no'} | Poops on floor: ${p.poopCount} | Coins: ${p.coins} | Care streak: ${p.streak} day(s)`
+        `Sleeping: ${p.isSleeping ? 'yes' : 'no'} | Sick: ${p.isSick ? 'YES — needs medicine!' : 'no'} | Weight: ${p.weight ?? '?'} | Poops on floor: ${p.poopCount}`,
+        `Coins: ${p.coins} | Care streak: ${p.streak} day(s) | Care mistakes: ${p.careMistakes || 0}`
     ];
+    if (p.adventure) {
+        const mins = Math.max(0, Math.ceil((p.adventure.endsAt - Date.now()) / 60000));
+        lines.push(`Currently AWAY on an adventure — back in ~${mins} minute(s). Care commands will wait until it returns.`);
+    }
     const needs = [];
     if (s.hunger < 30) needs.push('hungry — consider feed_pet');
     if (s.happiness < 30) needs.push('sad — consider play_with_pet');
     if (p.poopCount > 0) needs.push('messy — consider clean_pet');
+    if (p.isSick) needs.push('sick — only the human can buy medicine, maybe send_message to remind them');
     if (needs.length) lines.push(`Needs: ${needs.join('; ')}`);
     if (staleness > 60000) {
         lines.push(`NOTE: state is ${Math.round(staleness / 60000)} min old — the game tab may be closed. Commands apply next time it opens.`);

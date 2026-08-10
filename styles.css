@@ -614,6 +614,50 @@ body.night .journal-peek { background: #d8d0ba; filter: brightness(0.8); }
     cursor: not-allowed;
 }
 
+/* Third controls row */
+.third-row { margin-top: -12px; width: 60%; }
+
+/* Talk / chat modal */
+.talk-modal-content { width: 360px; }
+
+.chat-log {
+    height: 240px;
+    overflow-y: auto;
+    background: #fff;
+    border: 3px solid #333;
+    padding: 10px;
+    text-align: left;
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-msg {
+    max-width: 85%;
+    padding: 6px 10px;
+    border-radius: 8px;
+    word-wrap: break-word;
+}
+.chat-msg.user {
+    align-self: flex-end;
+    background: #d0ebff;
+    border: 2px solid #74c0fc;
+}
+.chat-msg.pet {
+    align-self: flex-start;
+    background: #e6ffe6;
+    border: 2px solid #7CFC9A;
+}
+.chat-msg.pet.thinking { color: #999; font-style: italic; }
+
+.chat-input-row { display: flex; gap: 8px; }
+.chat-input { flex: 1; width: auto; font-size: 11px; padding: 10px; text-transform: none; }
+.chat-send { padding: 10px 14px; font-size: 12px; }
+
 /* Memorial */
 .memorial-entry {
     border-bottom: 1px dotted #8b5a2b;

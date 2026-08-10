@@ -1,0 +1,19 @@
+{
+    "name": "Tamagotchi III - Retro Edition",
+    "short_name": "Tamagotchi III",
+    "description": "A retro virtual pet with a local AI brain. Feed it, raise it, shape what it becomes.",
+    "start_url": "./game.html",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#f0f0f0",
+    "theme_color": "#ff6b6b",
+    "icons": [
+        {
+            "src": "favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}
