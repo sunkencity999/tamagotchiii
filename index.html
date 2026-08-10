@@ -5,237 +5,323 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TAMAGOTCHI III — a virtual pet with a local AI brain</title>
-    <meta name="description" content="A retro virtual pet in your browser: LCD pixels, piezo beeps, branching evolution, a local-LLM personality via Ollama, and an MCP server so your AI assistant can babysit.">
+    <meta name="description" content="A retro virtual pet in your browser: LCD pixels, piezo beeps, branching evolution, adventures, a local-LLM personality you can talk to, and an MCP server so your AI assistant can babysit.">
     <style>
         @import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
+        /* Same world as the game: dotted cream background */
         body {
-            font-family: "Press Start 2P", monospace;
-            background: #0d0d1a;
-            color: #e8e8e8;
-            overflow-x: hidden;
+            font-family: "Press Start 2P", cursive;
+            background-color: #f0f0f0;
+            background-image:
+                radial-gradient(#e0e0e0 15%, transparent 16%),
+                radial-gradient(#e0e0e0 15%, transparent 16%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            color: #333;
             line-height: 1.7;
+            transition: background-color 1.5s ease;
         }
 
-        /* CRT scanlines + vignette over everything */
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            background:
-                repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, transparent 1px, transparent 3px),
-                radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%);
-            pointer-events: none;
-            z-index: 1000;
-        }
-
-        .wrap { max-width: 900px; margin: 0 auto; padding: 40px 20px; position: relative; }
+        .wrap { max-width: 960px; margin: 0 auto; padding: 40px 20px 20px; }
 
         /* --- Hero --- */
-        .hero { text-align: center; padding: 50px 0 30px; }
+        .hero { text-align: center; padding: 20px 0 10px; }
 
         .hero h1 {
-            font-size: clamp(22px, 5vw, 44px);
-            color: #7CFC9A;
-            text-shadow: 0 0 12px rgba(124, 252, 154, 0.7), 4px 4px 0 #14532d;
+            font-size: clamp(20px, 4.6vw, 40px);
+            color: #ff6b6b;
+            text-shadow: 3px 3px 0 #c92a2a, 6px 6px 0 rgba(0,0,0,0.08);
             letter-spacing: 2px;
-            animation: flicker 4s infinite;
         }
-        .hero h1 span { color: #ff6b6b; text-shadow: 0 0 12px rgba(255,107,107,0.7), 4px 4px 0 #641e1e; }
+        .tagline { font-size: clamp(8px, 1.6vw, 11px); color: #777; margin-top: 20px; }
 
-        @keyframes flicker {
-            0%, 92%, 96%, 100% { opacity: 1; }
-            94% { opacity: 0.75; }
+        /* --- Device shell: a faithful replica of the game's egg --- */
+        .device-shell {
+            background: #ff6b6b;
+            width: 340px;
+            height: 430px;
+            border-radius: 50% 50% 45% 45% / 45% 45% 40% 40%;
+            position: relative;
+            box-shadow:
+                inset -10px -10px 20px rgba(0,0,0,0.2),
+                inset 10px 10px 20px rgba(255,255,255,0.4),
+                10px 20px 30px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 45px;
+            margin: 34px auto 10px;
+        }
+        .device-shell::before {
+            content: "";
+            position: absolute;
+            top: 30px; right: 40px;
+            width: 80px; height: 30px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transform: rotate(-15deg);
         }
 
-        .tagline { font-size: clamp(8px, 1.6vw, 12px); color: #9aa5b1; margin-top: 22px; }
+        .screen-bezel {
+            background: #4a4a4a;
+            width: 220px; height: 185px;
+            border-radius: 20px;
+            padding: 14px;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            margin-bottom: 24px;
+        }
+        .screen-lcd {
+            background-color: #9ea784;
+            border: 2px solid #8b9372;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1);
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            overflow: hidden;
+            padding: 6px 4px 2px;
+        }
+        canvas { image-rendering: pixelated; width: 112px; height: 112px; }
+        .form-label { font-size: 8px; color: #222; padding-top: 4px; text-transform: uppercase; }
+        .lcd-marquee {
+            width: 100%; text-align: center;
+            font-size: 7px; color: #222; opacity: 0.85;
+            padding-top: 3px; height: 14px;
+            white-space: nowrap; overflow: hidden;
+        }
 
+        /* Real game buttons as the links */
+        .controls-container {
+            width: 80%;
+            display: flex; justify-content: space-around;
+            padding: 0 20px;
+        }
+        .control-group { display: flex; flex-direction: column; align-items: center; }
+        a.control-btn {
+            width: 52px; height: 52px;
+            border-radius: 50%;
+            background: #ffd700;
+            box-shadow: 0 5px 0 #ccac00, 0 6px 6px rgba(0,0,0,0.3);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 13px; color: #333;
+            text-decoration: none;
+            transition: all 0.1s;
+            margin-bottom: 6px;
+        }
+        a.control-btn:active { transform: translateY(5px); box-shadow: 0 0 0 #ccac00; }
+        a.control-btn.play-a { background: #7CFC9A; box-shadow: 0 5px 0 #2f9e5b, 0 6px 6px rgba(0,0,0,0.3); }
+        a.control-btn.play-a:active { box-shadow: 0 0 0 #2f9e5b; }
+        .control-label { font-size: 8px; color: #333; font-weight: bold; }
+
+        .play-sub { text-align: center; font-size: 8px; color: #888; margin: 22px 0 0; }
         .blink-line {
-            margin-top: 34px;
-            font-size: clamp(8px, 1.7vw, 12px);
-            color: #ffd700;
+            text-align: center;
+            margin-top: 26px;
+            font-size: clamp(8px, 1.6vw, 11px);
+            color: #e8590c;
             animation: blink 1.2s steps(1) infinite;
         }
         @keyframes blink { 50% { opacity: 0; } }
 
-        /* --- LCD sprite parade --- */
-        .lcd-frame {
-            width: min(400px, 88vw);
-            margin: 40px auto 8px;
-            background: #4a4a4a;
-            border-radius: 18px;
-            padding: 16px;
-            box-shadow: inset 2px 2px 6px rgba(0,0,0,0.7), 0 10px 40px rgba(124,252,154,0.12);
-        }
-        .lcd-inner {
-            background: #9ea784;
-            border: 2px solid #8b9372;
-            padding: 8px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        canvas { image-rendering: pixelated; width: 100%; max-width: 320px; }
-        .form-label {
-            font-size: 9px;
-            color: #222;
-            padding: 6px 0 2px;
-            min-height: 20px;
-            text-transform: uppercase;
-        }
-        .parade-hint { text-align: center; font-size: 8px; color: #55606d; margin-bottom: 30px; }
-
-        /* --- Play button --- */
-        .play-row { text-align: center; margin: 34px 0 10px; }
-        .play-btn {
-            display: inline-block;
-            font-family: inherit;
-            font-size: clamp(12px, 2.4vw, 18px);
-            color: #0d0d1a;
-            background: #7CFC9A;
-            padding: 20px 38px;
-            text-decoration: none;
-            border: 4px solid #d9ffe4;
-            box-shadow: 0 8px 0 #2f9e5b, 0 0 30px rgba(124,252,154,0.45);
-            transition: transform 0.08s, box-shadow 0.08s;
-        }
-        .play-btn:hover { filter: brightness(1.1); }
-        .play-btn:active { transform: translateY(8px); box-shadow: 0 0 0 #2f9e5b; }
-        .play-sub { font-size: 8px; color: #55606d; margin-top: 18px; }
-
         /* --- Sections --- */
         h2 {
-            font-size: clamp(12px, 2.4vw, 18px);
-            color: #ffd700;
+            font-size: clamp(11px, 2.2vw, 16px);
+            color: #333;
             text-align: center;
-            margin: 70px 0 30px;
-            text-shadow: 3px 3px 0 #5c4a00;
+            margin: 64px 0 26px;
         }
+        h2 span { color: #ff6b6b; }
 
+        /* Feature cards: styled like the game's stats panel */
         .features {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
             gap: 14px;
         }
         .card {
-            background: #16162a;
-            border: 3px solid #2a2a4a;
-            padding: 20px 16px;
+            background: rgba(255,255,255,0.92);
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 16px;
             font-size: 9px;
-            color: #b8c2cc;
+            color: #555;
         }
-        .card:hover { border-color: #7CFC9A; }
-        .card .icon { font-size: 26px; display: block; margin-bottom: 12px; }
-        .card b { color: #fff; display: block; margin-bottom: 10px; font-size: 10px; }
+        .card b { color: #333; display: block; margin-bottom: 8px; font-size: 10px; }
+        .card .icon { font-size: 22px; display: block; margin-bottom: 10px; }
+        .card .bar {
+            height: 6px; border-radius: 3px;
+            background: #ddd; overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .card .bar i { display: block; height: 100%; width: 100%; }
 
-        /* --- Evolution chart --- */
-        .evo {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 12px;
-            font-size: 9px;
-        }
+        /* Evolution cards: styled like the game's badges */
+        .evo { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
         .evo-card {
-            background: #16162a;
-            border: 3px solid #2a2a4a;
+            background: rgba(255,255,255,0.92);
+            border: 3px solid #999;
+            border-radius: 10px;
             padding: 16px 12px;
             text-align: center;
-            width: 150px;
-            color: #b8c2cc;
+            width: 158px;
+            font-size: 8px;
+            color: #555;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
         .evo-card .icon { font-size: 24px; display: block; margin-bottom: 10px; }
-        .evo-card b { color: #ff6b6b; display: block; margin-bottom: 8px; font-size: 9px; }
-        .evo-card.secret { border-color: #ffd700; color: #6b6b7b; }
-        .evo-card.secret b { color: #ffd700; }
+        .evo-card b { display: block; margin-bottom: 8px; font-size: 9px; }
+        .evo-card.athlete { border-color: #32cd32; } .evo-card.athlete b { color: #2b8a3e; }
+        .evo-card.gremlin { border-color: #7048e8; } .evo-card.gremlin b { color: #7048e8; }
+        .evo-card.blob    { border-color: #4682b4; } .evo-card.blob b { color: #4682b4; }
+        .evo-card.cryptid { border-color: #8b0000; } .evo-card.cryptid b { color: #8b0000; }
+        .evo-card.secret  { border-color: #daa520; background: #fffbe6; } .evo-card.secret b { color: #b8860b; }
 
-        /* --- Code block --- */
-        pre {
-            background: #050510;
-            border: 3px solid #2a2a4a;
-            border-left: 6px solid #7CFC9A;
+        /* Journal-paper section for the AI/MCP bits (matches the PET LOG) */
+        .journal-paper {
+            background: #fdf6e3;
+            border: 6px solid #8b5a2b;
+            border-radius: 10px;
+            max-width: 680px;
+            margin: 0 auto;
+            box-shadow: 4px 4px 12px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .paper-header {
+            background: #8b5a2b;
+            color: #fdf6e3;
+            font-size: 9px;
+            padding: 9px 14px;
+            display: flex; justify-content: space-between;
+        }
+        .paper-body {
             padding: 18px;
             font-family: "Courier New", monospace;
-            font-size: 13px;
-            color: #7CFC9A;
-            overflow-x: auto;
-            margin: 0 auto;
-            max-width: 640px;
+            font-size: 14px;
+            color: #333;
+            background-image: repeating-linear-gradient(transparent, transparent 25px, rgba(139, 90, 43, 0.12) 26px);
         }
-        pre .c { color: #55606d; }
-        .code-note { text-align: center; font-size: 8px; color: #55606d; margin-top: 14px; }
+        .paper-body .c { color: #a09368; }
+        .paper-body pre { font-family: inherit; white-space: pre-wrap; word-break: break-word; }
+        .paper-note { text-align: center; font-size: 8px; color: #888; margin-top: 14px; }
 
-        /* --- Footer --- */
         footer {
             text-align: center;
-            margin-top: 80px;
-            padding: 30px 0 20px;
-            border-top: 3px dashed #2a2a4a;
+            margin-top: 70px;
+            padding: 26px 0 20px;
+            border-top: 3px dashed #ccc;
             font-size: 8px;
-            color: #55606d;
+            color: #888;
         }
-        footer a { color: #7CFC9A; text-decoration: none; }
+        footer a { color: #e8590c; text-decoration: none; }
         footer a:hover { text-decoration: underline; }
         .heart { color: #ff6b6b; }
+
+        /* Night mode — mirrors the game after 10pm */
+        body.night { background-color: #1a1a2e; background-image: radial-gradient(#16213e 15%, transparent 16%), radial-gradient(#16213e 15%, transparent 16%); }
+        body.night .hero h1 { text-shadow: 3px 3px 0 #641e1e, 0 0 18px rgba(255,107,107,0.4); }
+        body.night .tagline, body.night h2, body.night .play-sub { color: #9aa5b1; }
+        body.night .device-shell { filter: brightness(0.85); }
+        body.night .screen-lcd { background-color: #5c6650; border-color: #4a5340; }
+        body.night .card, body.night .evo-card { background: rgba(30, 30, 46, 0.92); color: #b8c2cc; }
+        body.night .card b { color: #eee; }
+        body.night footer { border-color: #2a2a4a; }
+        body.night .journal-paper { filter: brightness(0.85); }
+
+        @media (max-width: 600px) {
+            .device-shell { transform: scale(0.85); margin: 10px auto 0; }
+        }
     </style>
 </head>
 <body>
     <div class="wrap">
         <div class="hero">
-            <h1>TAMAGOTCHI <span>III</span></h1>
+            <h1>TAMAGOTCHI III</h1>
             <p class="tagline">A virtual pet with real feelings*&nbsp;&nbsp;(*locally generated)</p>
 
-            <div class="lcd-frame">
-                <div class="lcd-inner">
-                    <canvas id="parade" width="128" height="128"></canvas>
-                    <div class="form-label" id="formLabel">EGG</div>
+            <!-- The device itself is the hero -->
+            <div class="device-shell">
+                <div class="screen-bezel">
+                    <div class="screen-lcd">
+                        <canvas id="parade" width="128" height="128"></canvas>
+                        <div class="form-label" id="formLabel">EGG</div>
+                        <div class="lcd-marquee" id="lcdMarquee">HELLO!</div>
+                    </div>
+                </div>
+                <div class="controls-container">
+                    <div class="control-group">
+                        <a class="control-btn play-a" href="game.html">A</a>
+                        <span class="control-label">PLAY</span>
+                    </div>
+                    <div class="control-group">
+                        <a class="control-btn" href="https://github.com/sunkencity999/tamagotchiii">B</a>
+                        <span class="control-label">CODE</span>
+                    </div>
+                    <div class="control-group">
+                        <a class="control-btn" href="#babysit">C</a>
+                        <span class="control-label">AI SETUP</span>
+                    </div>
                 </div>
             </div>
-            <p class="parade-hint">^ actual in-game sprites. one of these is secret. oops.</p>
 
-            <div class="play-row">
-                <a class="play-btn" href="game.html">▶ PRESS START</a>
-                <p class="play-sub">runs in your browser · installable app · works offline · free forever</p>
-            </div>
-
+            <p class="play-sub">runs in your browser · installable app · works offline · free forever</p>
             <p class="blink-line">INSERT CARE TO CONTINUE</p>
         </div>
 
-        <h2>— WHAT'S INSIDE —</h2>
+        <h2>— WHAT'S <span>INSIDE</span> —</h2>
         <div class="features">
             <div class="card"><span class="icon">🧠</span><b>A LOCAL AI BRAIN</b>
-                Run Ollama and your pet thinks for itself — moody chatter, guilt-trips, and a TALK button for real two-way conversation. No cloud. No Ollama? Charming canned lines.</div>
+                <div class="bar"><i style="background:#4caf50"></i></div>
+                Run Ollama and your pet thinks for itself — moody chatter, guilt-trips, and a TALK button for real two-way conversation. No cloud, ever.</div>
             <div class="card"><span class="icon">🧬</span><b>YOU SHAPE WHO THEY BECOME</b>
-                Care quality is tracked from birth. Spoil them, starve them, or train them — five final forms, each with its own sprites and personality.</div>
-            <div class="card"><span class="icon">🕹️</span><b>GAMES, TREKS & CONSEQUENCES</b>
-                Two LCD minigames, adventures that return with AI-written stories, plus weight, sickness, and a care-mistake record that all steer evolution.</div>
+                <div class="bar"><i style="background:#ffd700"></i></div>
+                Weight, sickness, care mistakes, play, and streaks are all on the record — and all steer which of five final forms you get. Heritage biases the next generation.</div>
+            <div class="card"><span class="icon">⛺</span><b>ADVENTURES</b>
+                <div class="bar"><i style="background:#b197fc"></i></div>
+                Send it trekking for 30-90 minutes. It comes home with coins, the occasional souvenir, and an AI-written story about what happened out there.</div>
+            <div class="card"><span class="icon">🕹️</span><b>TWO LCD MINIGAMES</b>
+                <div class="bar"><i style="background:#ff6b6b"></i></div>
+                PIXEL DODGE and SIMON BEEPS, played on the pixels with the A/B/C/D buttons. Scores become coins for the PIXEL MART — feasts, toys, decor, medicine.</div>
             <div class="card"><span class="icon">🌙</span><b>IT LIVES ON YOUR CLOCK</b>
-                Sleeps when you sleep, wants breakfast in the morning, gets lunchtime visitors, and watches shooting stars in the evening. Streaks reward showing up daily.</div>
+                <div class="bar"><i style="background:#4682b4"></i></div>
+                Self-sleeps at night, wants breakfast in the morning, gets lunchtime visitors, watches shooting stars — plus pumpkins in October, snow in December, cake on its birthday.</div>
+            <div class="card"><span class="icon">🎯</span><b>DAILIES & STREAKS</b>
+                <div class="bar"><i style="background:#e8590c"></i></div>
+                Breakfast 🍳 + a game 🕹️ + a chat 🤗 = a daily bonus chest. Consecutive days build streaks with badges — and unlock requirements for the secret form.</div>
             <div class="card"><span class="icon">🔊</span><b>AUTHENTIC PIEZO BEEPS</b>
+                <div class="bar"><i style="background:#a29bfe"></i></div>
                 Square-wave chirps, munch blips, attention beeps, and evolution fanfares straight out of 1997. Mercifully mutable.</div>
+            <div class="card"><span class="icon">📲</span><b>INSTALLABLE & IT PINGS YOU</b>
+                <div class="bar"><i style="background:#51cf66"></i></div>
+                A real PWA: install it as an app, play offline, and get browser notifications when your pet is hungry, sick, or back from a trek.</div>
             <div class="card"><span class="icon">🤖</span><b>CLAUDE CAN BABYSIT</b>
+                <div class="bar"><i style="background:#74c0fc"></i></div>
                 A zero-dependency MCP server lets your AI assistant feed, clean, and check on your pet. It journals about it. "Beep boop friendship."</div>
         </div>
 
-        <h2>— FIVE FINAL FORMS —</h2>
+        <h2>— FIVE <span>FINAL FORMS</span> —</h2>
         <div class="evo">
-            <div class="evo-card"><span class="icon">🏃</span><b>THE ATHLETE</b>balanced, joyful care. counts everything in reps.</div>
-            <div class="evo-card"><span class="icon">😈</span><b>THE GREMLIN</b>raised on minigames. definitely plotting something.</div>
-            <div class="evo-card"><span class="icon">🛋️</span><b>THE BLOB</b>well-fed and horizontal. at peace with everything.</div>
-            <div class="evo-card"><span class="icon">👁️</span><b>THE CRYPTID</b>survived neglect. trusts no smoke detector.</div>
-            <div class="evo-card secret"><span class="icon">✨</span><b>???</b>perfect care. seven-day streak. good luck.</div>
+            <div class="evo-card athlete"><span class="icon">🏃</span><b>THE ATHLETE</b>balanced, joyful care. kept fit. counts everything in reps.</div>
+            <div class="evo-card gremlin"><span class="icon">😈</span><b>THE GREMLIN</b>raised on minigames. definitely plotting something.</div>
+            <div class="evo-card blob"><span class="icon">🛋️</span><b>THE BLOB</b>well-fed and horizontal. at peace with everything.</div>
+            <div class="evo-card cryptid"><span class="icon">👁️</span><b>THE CRYPTID</b>survived neglect. trusts no smoke detector.</div>
+            <div class="evo-card secret"><span class="icon">✨</span><b>???</b>flawless record. perfect care. seven-day streak. good luck.</div>
         </div>
 
-        <h2>— LET YOUR AI BABYSIT —</h2>
-        <pre><span class="c"># full experience: local hosting + Ollama brain + remote care</span>
+        <h2 id="babysit">— LET YOUR <span>AI BABYSIT</span> —</h2>
+        <div class="journal-paper">
+            <div class="paper-header"><span>◆ SETUP NOTES</span><span>PAGE 1</span></div>
+            <div class="paper-body"><pre><span class="c"># full experience: local hosting + Ollama brain + remote care</span>
 git clone https://github.com/sunkencity999/tamagotchiii
 cd tamagotchiii && node server.js
 
 <span class="c"># let Claude Code feed your pet</span>
-claude mcp add tamagotchi -- node $(pwd)/mcp-server.mjs</pre>
-        <p class="code-note">zero npm installs. zero dependencies. vanilla everything.</p>
+claude mcp add tamagotchi -- node $(pwd)/mcp-server.mjs</pre></div>
+        </div>
+        <p class="paper-note">zero npm installs. zero dependencies. vanilla everything.</p>
 
         <footer>
             <p>built with <span class="heart">♥</span> and no dependencies ·
@@ -248,7 +334,7 @@ claude mcp add tamagotchi -- node $(pwd)/mcp-server.mjs</pre>
     <script src="sprites.js"></script>
     <script src="sprites-extra.js"></script>
     <script>
-        // Sprite parade: render the real game sprites on the demo LCD
+        // Sprite parade: the real game sprites, on a real-ish LCD
         Object.assign(SPRITES, SPRITES_EXTRA);
 
         const PARADE = [
@@ -263,22 +349,25 @@ claude mcp add tamagotchi -- node $(pwd)/mcp-server.mjs</pre>
             { label: '??? (SECRET)', frames: ['adult_lumen_1', 'adult_lumen_2'] }
         ];
 
+        const night = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+        document.body.classList.toggle('night', night());
+
         const ctx = document.getElementById('parade').getContext('2d');
         const label = document.getElementById('formLabel');
-        const PX = 8; // 16x16 sprite on a 128px canvas
+        const marquee = document.getElementById('lcdMarquee');
+        const PX = 8;
         let who = 0, frame = 0;
 
         function drawParade() {
             const entry = PARADE[who];
             const sprite = SPRITES[entry.frames[frame % entry.frames.length]];
-            ctx.fillStyle = '#9ea784';
+            const isNight = night();
+            ctx.fillStyle = isNight ? '#5c6650' : '#9ea784';
             ctx.fillRect(0, 0, 128, 128);
-            // faint pixel grid
-            ctx.fillStyle = 'rgba(0,0,0,0.04)';
+            ctx.fillStyle = 'rgba(0,0,0,0.05)';
             for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++)
                 ctx.fillRect(x * PX, y * PX, PX - 1, PX - 1);
-            // sprite
-            ctx.fillStyle = '#222';
+            ctx.fillStyle = isNight ? '#0d0d0d' : '#222';
             for (let y = 0; y < sprite.length; y++)
                 for (let x = 0; x < sprite[y].length; x++)
                     if (sprite[y][x]) ctx.fillRect(x * PX, y * PX, PX - 1, PX - 1);
@@ -289,6 +378,14 @@ claude mcp add tamagotchi -- node $(pwd)/mcp-server.mjs</pre>
         drawParade();
         setInterval(drawParade, 450);
         setInterval(() => { who = (who + 1) % PARADE.length; frame = 0; }, 2700);
+
+        // The little marquee talks, just like the real one
+        const LINES = (typeof FLAVOR_TEXTS !== 'undefined' ? FLAVOR_TEXTS : []).concat([
+            'FEED ME!', 'PRESS A TO ADOPT ME', 'I ALREADY LOVE YOU'
+        ]);
+        setInterval(() => {
+            marquee.textContent = LINES[Math.floor(Math.random() * LINES.length)].toUpperCase();
+        }, 3600);
     </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Tamagotchi III — Retro Edition (Deluxe)
 
-A retro-styled virtual pet in your browser — simulated LCD, pixel-perfect graphics, piezo beeps — now with a **local-LLM personality**, **branching evolution**, an **economy**, real **day/night cycles**, and an **MCP server** so your AI assistant can babysit.
+A retro-styled virtual pet in your browser — simulated LCD, pixel-perfect graphics, piezo beeps — with a **local-LLM personality you can talk to**, **branching evolution** driven by weight, sickness, and care mistakes, **adventures** that return with AI-written stories, an **economy**, real **day/night cycles and seasons**, **generations**, an **installable PWA** that pings you, and an **MCP server** so your AI assistant can babysit.
 
 **▶ [Play it now](https://sunkencity999.github.io/tamagotchiii/)** — no install, saves in your browser.
 
@@ -24,11 +24,13 @@ Egg → Baby → Child → Adult, but the **adult form depends on your parenting
 
 | Form | How |
 |------|-----|
-| 🏃 THE ATHLETE | Balanced, happy, energetic care |
+| 🏃 THE ATHLETE | Balanced, happy, energetic care — and kept fit (low weight, ≤2 care mistakes) |
 | 😈 THE GREMLIN | A childhood full of minigames |
 | 🛋️ THE BLOB | Well-fed, low-effort comfort |
-| 👁️ THE CRYPTID | Survived starvation and neglect |
-| ✨ ??? | A secret form. Near-perfect care and a 7-day streak. |
+| 👁️ THE CRYPTID | Survived starvation, neglect, or too many care mistakes |
+| ✨ ??? | A secret form. Near-perfect care, a 7-day streak, and a *flawless* record. |
+
+Heritage tilts the odds: a child finds its parent's path a little easier.
 
 Each form has its own sprites, personality, and flavor text.
 
@@ -79,7 +81,7 @@ Requires `node server.js` running with the game open in a browser tab. Your pet 
 | Key/Button | Action |
 |-----------|--------|
 | **A** | Feed (morning feeds = breakfast bonus) |
-| **B** | Play PIXEL DODGE |
+| **B** | Play — pick PIXEL DODGE or SIMON BEEPS |
 | **C** | Clean poop |
 | **D** | Toggle sleep |
 | **S** | Manual save |
